@@ -1,70 +1,59 @@
-"""
-  Poisson Electrostatics.
-  These values were normalized to be between -1 and 1.
-"""
+"""Sample the APBS grid without allocating a dictionary of the entire volume."""
+
 import numpy as np
 import torch
 
-# scale the electrostatics index
-def map_to_range(arr, min_v=-1.0, max_v=1.0):
-    arr = np.asarray(arr, dtype=np.float32)
-    arr_min = arr.min()
-    arr_max = arr.max()
 
-    if arr_max == arr_min:
-        return np.zeros_like(arr, dtype=np.float32)
+def build_dictionary(g):
+    """Compatibility function for callers that explicitly request the whole grid.
+    Args:
+        g(gridData.core.Grid): the gridData from APBS.
+    Returns:
+        dictionary: k is the coordinates and value is the corresponding value
+    """
+    # elec_corrs store all coordinates of grid
+    elec_corrs = {}
+    for x in range(np.shape(g.grid)[0]):
+        for y in range(np.shape(g.grid)[1]):
+            for z in range(np.shape(g.grid)[2]):
+                if g.grid[x, y, z] >= 30:
+                    elec_corrs[(x, y, z)] = float(30)
+                elif g.grid[x, y, z] <= -30:
+                    elec_corrs[(x, y, z)] = float(-30)
+                else:
+                    elec_corrs[(x, y, z)] = float(g.grid[x, y, z])
+    return elec_corrs
 
-    return np.interp(arr, (arr_min, arr_max), (min_v, max_v)).astype(np.float32)
+
+def map_to_range(arr, min_v, max_v):
+    # np.interp treats a constant input as the upper endpoint, as in the source.
+    return np.interp(arr, (arr.min(), arr.max()), (min_v, max_v))
+
+
+def _cell_index(coords, origin, step):
+    # The uploaded loop calls .item() before subtraction and floor division.
+    # Match the scalar promotion rules, including float32 grid spacing.
+    diff = 0.0 - origin
+    a = np.asarray(coords, dtype=np.asarray(diff).dtype) - origin
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dtype = np.asarray(diff // step).dtype
+        return np.floor_divide(a.astype(dtype, copy=False), step)
+
 
 def getPoiBol(g, surfacePoints):
-    """
-    Get Poisson-Boltzmann electrostatic value for each surface point.
-
-    Args:
-        g: gridData.core.Grid object from APBS
-           g.grid:   [Nx, Ny, Nz] electrostatic grid
-           g.origin: [3]
-           g.delta:  [3]
-        surfacePoints: torch.Tensor [M, 3] or numpy.ndarray [M, 3]
-
-    Returns:
-        torch.Tensor [M, 1], normalized electrostatic values in [-1, 1]
-    """
-
-    if isinstance(surfacePoints, torch.Tensor):
-        device = surfacePoints.device
-        surface_np = surfacePoints.detach().cpu().numpy()
-    else:
-        device = "cpu"
-        surface_np = np.asarray(surfacePoints)
-
-    # APBS grid
-    grid = np.asarray(g.grid, dtype=np.float32)
-
-    # Clip extreme electrostatic values, same logic as original build_dictionary()
-    grid = np.clip(grid, -30.0, 30.0)
-
-    origin = np.asarray(g.origin, dtype=np.float32)
-    delta = np.asarray(g.delta, dtype=np.float32)
-
-    # Convert real coordinates to grid indices
-    # Original code used floor division: (x - x0) // delta_x
-    indices = np.floor((surface_np - origin) / delta).astype(np.int64)
-
-    ix,iy,iz = indices[:, 0],indices[:, 1],indices[:, 2]
-    nx, ny, nz = grid.shape
-
-    # Valid points inside the grid
-    valid = ((ix >= 0) & (ix < nx) &(iy >= 0) & (iy < ny) &(iz >= 0) & (iz < nz))
-
-    values = np.zeros(surface_np.shape[0], dtype=np.float32)
-
-    # Direct vectorized grid lookup
-    values[valid] = grid[ix[valid], iy[valid], iz[valid]]
-
-    # Normalize to [-1, 1], same idea as original code
-    values = map_to_range(values, -1.0, 1.0)
-
-    values = torch.from_numpy(values).float().view(-1, 1).to(device)
-
-    return values
+    """Sample cells with the same boundary, precision and normalization rules."""
+    points = (
+        surfacePoints.detach().cpu().numpy()
+        if isinstance(surfacePoints, torch.Tensor)
+        else np.asarray(surfacePoints)
+    )
+    grid = np.asarray(g.grid)
+    indices = [_cell_index(points[:, i], g.origin[i], g.delta[i]) for i in range(3)]
+    valid = np.ones(len(points), dtype=bool)
+    for index, bound in zip(indices, grid.shape):
+        valid &= (index >= 0) & (index < bound)
+    cells = tuple(index[valid].astype(np.intp) for index in indices)
+    values = torch.zeros((len(points), 1))
+    sampled = np.asarray(grid[cells], dtype=np.float64)
+    values.numpy()[valid, 0] = np.clip(sampled, -30.0, 30.0)
+    return torch.from_numpy(map_to_range(values.numpy(), -1, 1))

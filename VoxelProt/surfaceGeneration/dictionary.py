@@ -1,13 +1,9 @@
+"""Tables used by the supplied VoxelProt surface feature extractor.
+
+The order and repeated entries in k/v are preserved. The final value for
+each name is the value at its last occurrence in the uploaded dictionary.
+"""
 COFACTOR = ["ADP","FAD","SAM","HEM","NAD","COA","NAP"] 
-"""
-ADP-338
-FAD-193
-SAM-162
-HEM-142
-COA-101
-NAD-92
-NAP-81
-"""
 EXCLUDED_COFACTOERS = ["ACO","ACP","ANP","AMP","ATP","CAA","CDP","CMP",
 "FMN","GDP","GMP","GNP","NAI","H4B","GTP","NDP","SCA","TPP","UMP"]
 
@@ -38,7 +34,8 @@ EXCLUDED_LIGANDS = ['CMX','TXE','01K','9LF','A2R','UJJ','3OD','F5D','5ZV','WC8',
 'A1AA','FCX','PUA','MYA','YAO','1C4','ZOD','A8P','Y0Z','9JJ','NZQ','X5T','NAE','FFI','BJW','6FA','CPN','HIF','COK','CGK',
 'IVC','YDD','A1BI','YAS','WRK','HEA','50T','NHO','ODP','XF6','OAD','VER','NAJ','ZEM','7DT','D69','A99','RVK','A2N',
 'CLN','GTA','A2D','B6P','5NG','62F','YAF','UOQ','ROJ','A22',]
-Kyte_Doolittle={}
+
+# Keep this public list for compatibility with the original residue selection.
 k=["ILE","PHE","VAL","LEU","TRP",
    "MET","ALA","GLY","CYS","TYR",
    "PRO","THR","SER","HIS","GLU",
@@ -76,8 +73,9 @@ v=[4.5, 2.8, 4.2, 3.8, -0.9,
    -3.5,2.5, -3.5, -0.4, -0.9,
    2.5, -0.9]
 
-for i in range(len(v)):
-    Kyte_Doolittle[k[i]]=v[i]
+if len(k) != len(v):
+    raise ValueError("The residue and hydropathy tables have different lengths.")
+Kyte_Doolittle = dict(zip(k, v))
 
 NON_POLYMER=["MEN","LCX","ASI","UMA",'FDA', '2CL', 'ZIR', 'PO4', 'TCC', 'GFB', 'N22', 'FAD', 'GDU', 'I84', 'HEM',
  '1SM', 'Q24', 'N2P', 'H2S', 'O8A', 'JPN', '5WB', 'GOL', 'D64', '0SZ', '22Y', '0T0', 'DMS',
@@ -326,10 +324,7 @@ acceptorAngleAtom["OG"] = "CB"
   # THR acceptor:
   # Angle: CB-OG1-X: 120
 acceptorAngleAtom["OG1"] = "CB"
-# this is the van der walls distances
-distVDW=dict()
-a=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
-b=[170,120,152,155,180,190,180,175,198,227,275,173,139,231,194,100]
-for each in range(16):
-    distVDW[a[each]]=b[each]/100
-
+# Van der Waals radii in angstroms. The index order matches cal_atomtype_radius.
+distVDW = {i: value / 100 for i,value in enumerate(
+    [170,120,152,155,180,190,180,175,198,227,275,173,139,231,194,100]
+)}
