@@ -27,7 +27,7 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 The last value should be `True` for GPU training. If you already have a working PyTorch environment, activate it and run only `python -m pip install -r requirements.txt`. For a different CUDA version, use the [PyTorch installation instructions](https://pytorch.org/get-started/locally/). To run on CPU, add `--device cpu`.
 
-## 3. Train with one command
+## 3. Train a new model
 
 **Check free disk space first.** A full fold saves CSVs and octrees for 1,044 proteins and can take much more space than the download. Outputs go under `~/candidate/` by default. Use `--work-dir` to choose a new or empty folder on a larger drive.
 
