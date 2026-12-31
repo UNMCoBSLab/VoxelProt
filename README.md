@@ -1,6 +1,6 @@
 # VoxelProt
 
-VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. A single command generates surface features, builds octrees, trains the model and validates it after each epoch.
+VoxelProt trains a ResNet to identify binding sites on protein surfaces. 
 
 [Training dataset](#1-download-the-training-dataset) · [Installation](#2-install-the-dependencies) · [Train](#3-train-with-one-command) · [Outputs](#4-find-your-model-and-results) · [Resume](#resume-a-run)
 
