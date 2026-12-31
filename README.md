@@ -27,98 +27,22 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 The last value should be `True` for GPU training. If you already have a working PyTorch environment, activate it and run only `python -m pip install -r requirements.txt`. For a different CUDA version, use the [PyTorch installation instructions](https://pytorch.org/get-started/locally/). To run on CPU, add `--device cpu`.
 
-## 3. Train a new model
-
-**Check free disk space first.** A full fold saves CSVs and octrees for 1,044 proteins and can take much more space than the download. Outputs go under `~/candidate/` by default. Use `--work-dir` to choose a new or empty folder on a larger drive.
-
-For a first installation, you can run a short check with `python -m VoxelProt train --smoke-test`. With the supplied fold 0 split it trains on `5JRX_A` and validates on `6BC3_A`. Use this run to check the installation only. Start a separate full run for research results.
-
-For a full fold, run
-
-```bash
+3. Train a new model
+From the repository root, run
 python -m VoxelProt train
-```
+VoxelProt reads data/VoxelProt_MaSIF.zip, generates surface features and octrees, then trains and validates the ResNet. By default, it trains for one epoch on fold 0 using CUDA. Add --epochs 10 to train for ten epochs.
 
-This reads `data/VoxelProt_MaSIF.zip`, prepares fold 0, trains from scratch for **one epoch** on CUDA with seed 42 and runs validation. PyKeOps compiles kernels on first use. Set `--epochs` to the number of epochs you want. Each invocation trains one fold.
-
-To keep the inputs and results on a separate drive, replace the paths in this command with your own.
-
-```bash
-python -m VoxelProt train --data /mnt/data/VoxelProt_MaSIF.zip --work-dir /mnt/results/fold0 --fold 0 --epochs 1
-```
-
+Optional quick test — Run python -m VoxelProt train --smoke-test to check your setup with two proteins. Use the full run for research results.
+4. Find your model and results
+Each run creates a folder under ~/candidate/. The last lines of the training log show the exact paths to these files.
+File	Contents
+ResNet_0_0.pth	Model checkpoint for the first epoch of fold 0
+metrics.csv	Validation accuracy and runtime for each epoch
+Surface features and octrees can take a lot of disk space. To save everything on another drive, add --work-dir /path/to/new/folder to the training command.
 <details>
-<summary>Command options and fold sizes</summary>
-
-| Option | Effect |
-| --- | --- |
-| `--data /path/to/VoxelProt_MaSIF.zip` | Read the ZIP from another location. |
-| `--work-dir runs/fold0` | Put all run outputs in `runs/fold0/` under the current directory. |
-| `--fold 1` | Select a different split. Accepted folds in this release are 0 through 5. |
-| `--epochs 10` | Run ten epochs, or ten additional epochs when continuing from a checkpoint. |
-| `--dry-run` | Check input headers and split membership, print the plan and stop before preparing files or using the GPU. |
-
-| Fold | Training proteins | Validation proteins | Held-out test proteins |
-| --- | ---: | ---: | ---: |
-| 0 | 940 | 104 | No test list |
-| 1–5, each | 783 | 261 | 261 |
-
-The training command excludes held-out test proteins from preparation, training and validation. Test-set evaluation is separate. For all command options, run `python -m VoxelProt train --help`.
-
-</details>
-
-## 4. Find your model and results
-
-Look for **Working directory** near the start of the log. By default, each run gets a new folder under `~/candidate/` in your home directory. Full runs use `pipeline_<timestamp>/` and smoke tests use `pipeline_smoke_<timestamp>/`. If you passed `--work-dir`, that folder is the working directory.
-
-| Path inside the working directory | Contents |
-| --- | --- |
-| `training_<timestamp>/ResNet_0_0.pth` | First fold 0 checkpoint with model weights, Adam state and epoch index. The pattern is `ResNet_<epoch>_<fold>.pth`, starting at epoch 0. |
-| `training_<timestamp>/metrics.csv` | Training tree count, negative and positive box validation accuracies, training time and validation time per epoch. |
-| `training_<timestamp>/run.json` | Settings, counts, elapsed times and the final checkpoint filename for a completed run. |
-| `preparation.csv` | Seed, surface point count, positive and negative tree counts and preparation time per protein. |
-| `features/` | Seven surface CSV tables per protein when starting from DX grids. |
-| `BS_octree_cg/` and `nonBS_octree_cg/` | Positive and negative octrees with ten views per box. |
-| `config.json`, `dataset/` and `completed/` | Preparation settings, active split lists and per-protein completion records. |
-
-The last lines print the exact paths to the validation metrics and final checkpoint. A shared `.voxelprot_cache/` folder may appear beside the working directory for compiler caches.
-
-## Resume a run
-
-Use the same data, fold, seed, device and code. Reuse only a trusted local working directory because it contains pickled octrees.
-
-- **Interrupted during preparation** — repeat your command with `--work-dir` pointing to the printed working directory and add `--reuse`. Completed proteins are checked and skipped. Incomplete proteins are prepared again.
-- **Continue training from saved weights** — also pass `--checkpoint` with the path to a completed `.pth` file from the same fold. Training resumes at the next epoch index and writes to a new `training_<timestamp>/` subfolder. Without `--checkpoint`, `--reuse` starts a fresh model.
-
-## Training details
-
-| Source folder | Role |
-| --- | --- |
-| [surfaceGeneration](VoxelProt/surfaceGeneration/) | Generate surface points and their geometric and chemical features. |
-| [surface2Octree](VoxelProt/surface2Octree/) | Build depth-4 octrees for positive and negative boxes. |
-| [trainModel](VoxelProt/trainModel/) | Train a 16-channel ResNet, save checkpoints and validate predictions. |
-
-[The training command](VoxelProt/pipeline.py) reads [input files and splits](VoxelProt/data_bundle.py) and coordinates [per-protein preparation](VoxelProt/preparation.py). The preparation seed is the base seed plus each protein’s position in the input list. Training shuffles the tree list once and makes one Adam update per tree with an initial learning rate of 0.001.
-
-Validation combines ten views by majority vote and counts ties as positive. The default `--validation-mode legacy` keeps BatchNorm active during validation. Use `--validation-mode eval` to freeze its running statistics. Checkpoints are saved before validation. BatchNorm updates and file ordering can make resumed training differ from uninterrupted training.
-
-<details>
-<summary>Use prepared local directories instead of the data ZIP</summary>
-
-```bash
-python -m VoxelProt train --data /path/to/masif --dataset-dir /path/to/dataset
-```
-
-| Path | Required contents |
-| --- | --- |
-| `masif/split_proteins/` | `prot_<ID_CHAIN>.pdb` |
-| `masif/split_ligands/` | `lig_<ID_CHAIN>.pdb` in the same coordinate frame |
-| `masif/dx_outputs/` | `prot_<ID_CHAIN>.pqr.dx`. Use `--dx-dir` for a separate grid directory. |
-| `dataset/pdb_list_experiments.csv` | Protein IDs with chains in the original seed order |
-| `dataset/cross_val_splits/fold_<N>/` | `train.txt`, `val.txt` and optional `test.txt` |
-
-Start with prepared protein and ligand structures. Splitting raw complexes and computing electrostatic grids are separate steps.
-
+<summary>Use another data location or resume a run</summary>- Add --data /path/to/VoxelProt_MaSIF.zip if the ZIP is on another drive.
+- To reuse prepared files, add --work-dir /path/to/previous/run --reuse.
+- To continue training from saved weights, also add --checkpoint /path/to/model.pth. Using --reuse alone starts a fresh model.
 </details>
 
 ## Citation
