@@ -8,7 +8,7 @@ VoxelProt trains a ResNet to identify binding sites on protein surfaces.
 
 [Search Zenodo for the VoxelProt dataset](https://zenodo.org/search?q=VoxelProt)
 
-Download **`VoxelProt_MaSIF.zip`** (43.304 GB). Run `mkdir -p data` and put the ZIP in that folder. The expected path is **`data/VoxelProt_MaSIF.zip`**.
+Download **`VoxelProt_MaSIF.zip`** (43.304 GB). The expected path is **`data/VoxelProt_MaSIF.zip`**.
 
 
 ## 2. Install the dependencies
