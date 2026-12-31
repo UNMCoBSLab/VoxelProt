@@ -143,4 +143,4 @@ The VoxelProt source code is released under the [MIT License](LICENSE). Each dat
 
 If you use the MaSIF training data, please also cite the [MaSIF paper](https://doi.org/10.1038/s41592-019-0666-6).
 
-Jingbo Liang preprocessed the MaSIF-ligand data for VoxelProt by separating protein and ligand structures and preparing the matching electrostatic grids. The [original MaSIF data](https://doi.org/10.5281/zenodo.2625420) were released by Pablo Gainza, Freyr Sverrisson, Federico Monti, Emanuele Rodolà, Michael M. Bronstein and Bruno E. Correia under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Jingbo Liang preprocessed the MaSIF-ligand data for VoxelProt by separating protein and ligand structures and preparing the matching electrostatic grids. 
