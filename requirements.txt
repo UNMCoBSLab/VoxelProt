@@ -1,0 +1,10 @@
+# Install the PyTorch build appropriate for your GPU before installing these dependencies.
+torch>=2.6
+numpy
+scipy
+pandas
+scikit-learn
+biopython
+GridDataFormats
+pykeops
+tqdm
