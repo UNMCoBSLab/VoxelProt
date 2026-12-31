@@ -24,7 +24,12 @@ class Points:
 
     self.rootIndex=self.generateRoot(self.origin,self.length)
  
-    self.all=torch.tensor(np.array([points[i].tolist()+normals[i].tolist()+features[i].tolist()+labels[i].tolist() for i in self.rootIndex])).to(dtype=torch.float64)
+    # Gather the same selected rows in their original order and float64 precision.
+    rows = torch.as_tensor(np.asarray(self.rootIndex, dtype=np.int64))
+    self.all = torch.cat([
+        a.detach().cpu().index_select(0, rows).to(dtype=torch.float64)
+        for a in (points, normals, features, labels)
+    ], dim=1)
 
     self.points= self.all[:,0:3]
     self.normals =self.all[:,3:6]
@@ -36,21 +41,16 @@ class Points:
 
   def generateRoot(self,origin,boxlength):
         
-    ori=origin.clone().detach() .cpu().numpy()
+    ori=origin.detach().cpu().numpy()
     radius=0.5*boxlength*math.sqrt(3)      
-    sps=self.points.clone().detach().cpu().numpy()
+    sps=self.points.detach().cpu().numpy()
     distances2= np.sum((sps-ori)**2, axis=1)
     rng=np.where(distances2<radius**2)[0]
-    rv=[]
- 
-    for ind in range(len(rng)):
-      x,y,z=self.points[rng[ind]].detach().numpy()
-      if abs(origin[0]-x)<boxlength*0.5:
-        if abs(origin[1]-y)<boxlength*0.5:
-          if abs(origin[2]-z)<boxlength*0.5:
-            rv.append(rng[ind])
-    return rv
-  
+    # Same three strict comparisons as the per-point loop, evaluated in bulk.
+    selected = torch.from_numpy(sps[rng]).to(dtype=origin.dtype)
+    inside = (torch.abs(origin.detach().cpu() - selected) < boxlength*0.5).all(dim=1)
+    return list(rng[inside.numpy()])
+
   def normalize(self, scale = 1.0):
     """ Normalizes the point cloud to [-scale, scale].
       Args:
