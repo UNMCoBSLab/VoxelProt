@@ -84,7 +84,7 @@ If you use VoxelProt in your research, please cite the following paper.
 
 ## License
 
-The VoxelProt source code is released under the [MIT License](LICENSE). Each dataset is subject to the license and attribution requirements stated in its own release.
+The VoxelProt source code is released under the [MIT License](LICENSE).
 
 ## Data attribution
 
