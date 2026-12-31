@@ -141,8 +141,26 @@ Start with prepared protein and ligand structures. Splitting raw complexes and c
 
 </details>
 
-## Citation and data credit
+## Citation
 
-Please cite the [VoxelProt paper](https://doi.org/10.1145/3807503.3819493) and the [MaSIF paper](https://doi.org/10.1038/s41592-019-0666-6) when using this workflow.
+If you use VoxelProt in your research, please cite the following paper.
+
+```bibtex
+@inproceedings{liang2026voxel,
+  author    = {Liang, Jingbo and Jacobson, Bruna},
+  title     = {Voxel-Based Deep Learning Method for Local Detection of Protein-Ligand Binding Sites},
+  booktitle = {Proceedings of the 17th ACM International Conference on Bioinformatics, Computational Biology and Health Informatics},
+  pages     = {1--10},
+  year      = {2026}
+}
+```
+
+## License
+
+The VoxelProt source code is released under the [MIT License](LICENSE). Each dataset is subject to the license and attribution requirements stated in its own release.
+
+## Data attribution
+
+If you use the MaSIF training data, please also cite the [MaSIF paper](https://doi.org/10.1038/s41592-019-0666-6).
 
 Jingbo Liang preprocessed the MaSIF-ligand data for VoxelProt by separating protein and ligand structures and preparing the matching electrostatic grids. The [original MaSIF data](https://doi.org/10.5281/zenodo.2625420) were released by Pablo Gainza, Freyr Sverrisson, Federico Monti, Emanuele Rodolà, Michael M. Bronstein and Bruno E. Correia under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
