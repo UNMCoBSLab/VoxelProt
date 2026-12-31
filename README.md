@@ -8,28 +8,8 @@ VoxelProt trains a ResNet to identify binding sites on protein surfaces.
 
 [Search Zenodo for the VoxelProt dataset](https://zenodo.org/search?q=VoxelProt)
 
-Look for **VoxelProt Training and Evaluation Dataset for Protein–Cofactor Binding Site Detection**. If the record is missing, publication or indexing may still be in progress.
+Download **`VoxelProt_MaSIF.zip`** (43.304 GB). Run `mkdir -p data` and put the ZIP in that folder. The expected path is **`data/VoxelProt_MaSIF.zip`**.
 
-1. Clone this repository or extract its code ZIP. Open a terminal in the folder containing this README and `requirements.txt`. Run all commands from that folder.
-2. Download **`VoxelProt_MaSIF.zip`** (43.304 GB) from the VoxelProt record. **Keep the data ZIP compressed.** The original MaSIF archive has a different layout.
-3. Run `mkdir -p data` and put the ZIP in that folder. The expected path is **`data/VoxelProt_MaSIF.zip`**.
-
-Already have the file on another drive? Leave it there and pass its path with `--data`. You only need one copy.
-
-The ZIP contains 1,305 protein IDs, 3,915 input files, split lists and a checksum manifest. Each protein has a protein PDB, a ligand PDB and an OpenDX electrostatic grid. VoxelProt reads one protein at a time.
-
-<details>
-<summary>Verify the download on Linux</summary>
-
-Run this from the repository root. The expected result ends in `OK`.
-
-```bash
-echo 'b08a64d80581ff3c5a4a2984570ae4d553b8e143fd9193820196702c56c1d2e1  data/VoxelProt_MaSIF.zip' | sha256sum -c -
-```
-
-To check every archived input against the manifest, run `python -m VoxelProt check`. This reads the entire dataset, including held-out files.
-
-</details>
 
 ## 2. Install the dependencies
 
