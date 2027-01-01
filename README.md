@@ -2,7 +2,7 @@
 
 **VoxelProt-ligand** predicts the location and 3D shape of ligand-binding pockets on proteins. It samples patches of the protein’s solvent-accessible surface and encodes their geometry and chemistry in sparse voxel grids organized as octrees. A 3D convolutional network identifies likely binding regions. A local search then expands around these regions and ranks the resulting pockets using an energy score.
 
-![VoxelProt overview](figures/voxelprot.png)
+![VoxelProt overview](figures/pipeline.png)
 
 ## 1. Install
 
