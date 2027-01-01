@@ -1,6 +1,6 @@
 # VoxelProt
 
-VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. It groups surface points into **voxels**, small 3D cells that capture local shape and chemistry. An **octree** organizes these cells into nested groups of eight so the network can recognize binding patterns at different scales.
+**VoxelProt-ligand** predicts the location and 3D shape of ligand-binding pockets on proteins. It samples patches of the protein’s solvent-accessible surface and encodes their geometry and chemistry in sparse voxel grids organized as octrees. A 3D convolutional network identifies likely binding regions. A local search then expands around these regions and ranks the resulting pockets using an energy score.
 
 ![VoxelProt overview](figures/voxelprot.png)
 
