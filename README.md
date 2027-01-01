@@ -2,33 +2,7 @@
 
 VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. One command generates surface features, builds octrees, trains the model and validates it.
 
-[Directory layout](#directory-layout) · [Install](#1-install-dependencies) · [Smoke test](#2-test-the-installation) · [Train](#3-train-on-masif) · [Results](#4-find-your-model-and-results)
-
-## Directory layout
-
-Run all commands from the **repository root**, where `README.md` and `requirements.txt` are located. Put the training ZIP inside the **inner** `VoxelProt/dataset/` folder. The pipeline creates `VoxelProt/outputs/` automatically.
-
-```text
-VoxelProt/                         # Repository root
-├── README.md
-├── requirements.txt
-└── VoxelProt/                     # Python package
-    ├── __main__.py                # Command-line entry point
-    ├── pipeline.py                # Coordinates preparation and training
-    ├── data_bundle.py             # Reads the dataset and fold splits
-    ├── preparation.py             # Prepares each protein
-    ├── dataset/
-    │   ├── README.md
-    │   ├── smoke_test.zip         # Included in the repository
-    │   └── dataset.zip            # Download from Zenodo for full training
-    ├── surfaceGeneration/         # Surface points and features
-    ├── surface2Octree/            # Positive and negative octrees
-    ├── trainModel/                # ResNet training and validation
-    └── outputs/                   # Generated files
-        ├── smoke_tests/
-        ├── preparation/
-        └── training/
-```
+[Install](#1-install-dependencies) · [Smoke test](#2-test-the-installation) · [Train](#3-train-on-masif) · [Results](#4-find-your-model-and-results)
 
 ## 1. Install dependencies
 
