@@ -1,6 +1,8 @@
 # VoxelProt
 
-VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces.
+VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. It groups surface points into **voxels**, small 3D cells that capture local shape and chemistry. An **octree** organizes these cells into nested groups of eight so the network can recognize binding patterns at different scales.
+
+![VoxelProt overview](figures/voxelprot.png)
 
 ## 1. Install
 
