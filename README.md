@@ -8,7 +8,7 @@ VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces
 
 **Trying VoxelProt first?** Skip the download and go to [installation](#2-install-the-dependencies). The repository includes a small [smoke test](VoxelProt/dataset/README.md).
 
-For full training, [find the VoxelProt MaSIF dataset on Zenodo](https://zenodo.org/search?q=VoxelProt). Save the complete **43.304 GB** training archive as **`VoxelProt/dataset/dataset.zip`** and keep it compressed. You can also keep the original filename `VoxelProt_MaSIF.zip` in the same folder. Only one copy is needed.
+For full training, [find the VoxelProt MaSIF dataset on Zenodo](https://zenodo.org/search?q=VoxelProt)https://doi.org/10.5281/zenodo.25850457. Save the complete **43.304 GB** training archive as **`VoxelProt/dataset/dataset.zip`** and keep it compressed. You can also keep the original filename `VoxelProt_MaSIF.zip` in the same folder. Only one copy is needed.
 
 The training archive contains the protein structures, ligands, DX grids and splits. An archive with only lists and model weights cannot be used for training.
 
