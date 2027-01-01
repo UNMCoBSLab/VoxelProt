@@ -16,7 +16,7 @@ import traceback
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from .inputs import Inputs
 
@@ -360,7 +360,7 @@ def arguments(argv):
     sample.add_argument(
         "--smoke-test",
         action="store_true",
-        help="Run one real input, 1EZQ_A or 11BG, with your checkpoint",
+        help="Use local VoxelProt/dataset/1EZQ_A.zip or test 11BG with local HOLO4K data",
     )
     mode = p.add_mutually_exclusive_group()
     mode.add_argument(
@@ -394,6 +394,74 @@ def arguments(argv):
     return args
 
 
+class LocalSmokeInputs(Inputs):
+    """Use the same planner and staging code with a single local COACH420 pair."""
+
+    dataset = "COACH420"
+    cases = {"1EZQ_A": "prot_1ezqA.pdb"}
+    release = "local-1EZQ_A"
+    list_hash = sha_bytes(b"prot_1ezqA.pdb\n")
+    hashes = {
+        "COACH420/split_proteins/prot_1ezqA.pdb": "d7c3f4e81ab2990fd082964a0c10cfd46e8b5bcd5ed5e730c094acf03a99b892",
+        "COACH420/dx_outputs/prot_1ezqA.pqr.dx": "1db8c8745a3766c629a09c6aa4f2786cfaa50f29a947695e980e5d7d9cc82941",
+    }
+
+    def __init__(self, source, split):
+        self.source = source
+        self.root = source.parent
+        self.split = split
+        self.zipped = source.name == "1EZQ_A.zip"
+
+    def __enter__(self):
+        self.archive = ZipFile(self.source) if self.zipped else None
+        return self
+
+    def __exit__(self, *exc):
+        if self.archive is not None:
+            self.archive.close()
+
+    def size(self, key):
+        name = Path(key).name
+        if self.archive is None:
+            path = self.root / name
+            return path.stat().st_size if path.is_file() else -1
+        if self.archive.namelist().count(name) > 1:
+            raise ValueError(f"Duplicate smoke-test file {name}")
+        return self.archive.getinfo(name).file_size if name in self.archive.namelist() else -1
+
+    def open(self, key):
+        name = Path(key).name
+        if self.archive is None:
+            return (self.root / name).open("rb")
+        return self.archive.open(name)
+
+    def verify(self):
+        for key, expected in self.hashes.items():
+            check = hashlib.sha256()
+            with self.open(key) as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    check.update(block)
+            if check.hexdigest() != expected:
+                raise ValueError(
+                    f"The local 1EZQ_A test file differs from the reference: {Path(key).name}"
+                )
+        print("Verified the local 1EZQ_A PDB and DX grid.", flush=True)
+
+
+def open_inputs(args):
+    if args.dataset == "COACH420" and args.only == "1EZQ_A":
+        names = ("1EZQ_A.zip", "prot_1ezqA.pdb")
+        if args.smoke_test and args.data.is_dir():
+            for name in names:
+                if (args.data / name).is_file():
+                    args.data = args.data / name
+                    break
+        # Also reopen a saved local sample for --resume, without switching sources.
+        if args.data.name in names:
+            return LocalSmokeInputs(args.data, args.split)
+    return Inputs(args.data, args.dataset, args.split)
+
+
 def run(args):
     if args.resume:
         args.out = args.resume
@@ -420,8 +488,10 @@ def run(args):
             stem += "_" + args.only
         args.out = args.out or (OUTPUTS / "detection" / f"{stem}_{stamp()}").resolve()
 
-    with Inputs(args.data, args.dataset, args.split) as inputs:
+    with open_inputs(args) as inputs:
         plan = inputs.plan(args.only)
+        if isinstance(inputs, LocalSmokeInputs) and plan["1EZQ_A"]["status"] == "pending":
+            inputs.verify()
         if not args.dry_run and (
             args.out.is_relative_to(inputs.root)
             or inputs.root.is_relative_to(args.out)
@@ -433,7 +503,11 @@ def run(args):
             f"{args.dataset} {args.split}   {len(plan)} listed   {counts['pending']} ready   "
             f"{counts['skipped_no_dx']} skipped for DX   {counts['missing']} missing PDBs"
         )
-        print("Data", inputs.root, "(ZIP)" if inputs.zipped else "(extracted)")
+        print(
+            "Data",
+            args.data if isinstance(inputs, LocalSmokeInputs) else inputs.root,
+            "(ZIP)" if inputs.zipped else "(extracted)",
+        )
         for row in (r for r in plan.values() if r["status"] != "pending"):
             print(row["case"], row["reason"])
         if not counts["pending"]:
@@ -470,9 +544,7 @@ def run(args):
             print(
                 "Plan: generate fresh surfaces and features from PDB + DX, then run batched detection on CUDA."
             )
-            print(
-                "Checked file presence and split membership. No CUDA, model load or full data checksum check."
-            )
+            print("Input check complete. No model loading or CUDA inference.")
             return 2 if counts["missing"] else 0
         print("Working directory", args.out, flush=True)
         return execute(args, inputs, plan, signature, cfg_now, weights)
