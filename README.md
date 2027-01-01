@@ -1,82 +1,124 @@
 # VoxelProt
 
-VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. Run the commands below from the repository root, where `requirements.txt` and this README are located.
+VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. One command generates surface features, builds octrees, trains the model and validates it.
 
-[Dataset](#1-download-the-training-dataset) · [Installation](#2-install-the-dependencies) · [Training](#3-train-a-new-model) · [Results](#4-find-your-model-and-results)
+[Directory layout](#directory-layout) · [Install](#1-install-dependencies) · [Smoke test](#2-test-the-installation) · [Train](#3-train-on-masif) · [Results](#4-find-your-model-and-results)
 
-## 1. Download the training dataset
+## Directory layout
 
-**Trying VoxelProt first?** Skip the download and go to [installation](#2-install-the-dependencies). The repository includes a small [smoke test](VoxelProt/dataset/README.md).
+Run all commands from the **repository root**, where `README.md` and `requirements.txt` are located. Put the training ZIP inside the **inner** `VoxelProt/dataset/` folder. The pipeline creates `VoxelProt/outputs/` automatically.
 
-For full training, [find the VoxelProt MaSIF dataset on Zenodo](https://zenodo.org/search?q=VoxelProt)https://doi.org/10.5281/zenodo.25850457. Save the complete **43.304 GB** training archive as **`VoxelProt/dataset/dataset.zip`** and keep it compressed. You can also keep the original filename `VoxelProt_MaSIF.zip` in the same folder. Only one copy is needed.
+```text
+VoxelProt/                         # Repository root
+├── README.md
+├── requirements.txt
+└── VoxelProt/                     # Python package
+    ├── __main__.py                # Command-line entry point
+    ├── pipeline.py                # Coordinates preparation and training
+    ├── data_bundle.py             # Reads the dataset and fold splits
+    ├── preparation.py             # Prepares each protein
+    ├── dataset/
+    │   ├── README.md
+    │   ├── smoke_test.zip         # Included in the repository
+    │   └── dataset.zip            # Download from Zenodo for full training
+    ├── surfaceGeneration/         # Surface points and features
+    ├── surface2Octree/            # Positive and negative octrees
+    ├── trainModel/                # ResNet training and validation
+    └── outputs/                   # Generated files
+        ├── smoke_tests/
+        ├── preparation/
+        └── training/
+```
 
-The training archive contains the protein structures, ligands, DX grids and splits. An archive with only lists and model weights cannot be used for training.
+## 1. Install dependencies
 
-## 2. Install the dependencies
+Use Linux, Python 3.10 or later and a C++ compiler for [PyKeOps](https://www.kernel-operations.io/keops/python/installation.html). GPU runs also require a compatible NVIDIA driver and CUDA toolkit.
 
-Use Linux, Python 3.10 or later, a C++ compiler and a compatible NVIDIA driver and CUDA toolkit for [PyKeOps](https://www.kernel-operations.io/keops/python/installation.html).
-
-The CUDA smoke test used an NVIDIA RTX A5000 and PyTorch 2.6.0 with CUDA 12.4.
-
-For a new Python 3.11 environment with CUDA 12.4, run
+The CUDA smoke test used an NVIDIA RTX A5000 with PyTorch 2.6.0 and CUDA 12.4. To create a Python 3.11 environment for this setup, run the commands below. For other CUDA versions, use the matching [PyTorch installation command](https://pytorch.org/get-started/locally/).
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 python -m pip install -r requirements.txt
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+python -c "import torch; print(torch.cuda.is_available())"
 ```
 
-The last value should be `True` for GPU training.
+The last command should print `True` for GPU training. If you already have a working PyTorch environment, activate it and run `python -m pip install -r requirements.txt`.
 
-- If you already have a working PyTorch environment, activate it and run only `python -m pip install -r requirements.txt`.
-- For a different CUDA version, use the [PyTorch installation instructions](https://pytorch.org/get-started/locally/).
-- To run on CPU, add `--device cpu`.
+## 2. Test the installation
 
-## 3. Train a new model
-
-**Optional installation check** with two synthetic examples
+You can run this check before downloading MaSIF.
 
 ```bash
 python -m VoxelProt train --smoke-test
 ```
 
-This checks octree generation, training, validation and checkpoint saving using prepared surface features. It skips surface generation. Use the scores only to check the installation. Add `--device cpu` to run without a GPU.
+The [bundled smoke test](VoxelProt/dataset/README.md) uses two synthetic examples with prepared features. It skips surface generation, builds octrees, trains for one epoch and runs validation. Look for `Final checkpoint` in the log and the saved model under `VoxelProt/outputs/smoke_tests/`. Use these scores only to check the installation.
 
-**Full training** with the MaSIF ZIP
+To run on CPU, use `python -m VoxelProt train --smoke-test --device cpu`.
+
+## 3. Train on MaSIF
+
+1. Open the [VoxelProt dataset on Zenodo](https://doi.org/10.5281/zenodo.25850457) and download `VoxelProt_MaSIF.zip` (43.304 GB).
+2. Save it as `VoxelProt/dataset/dataset.zip`. **Keep it compressed.** You can also keep the original filename in that folder. Only one copy is needed.
+3. Check free disk space, then run the command below. Generated features and octrees can take more space than the download.
 
 ```bash
 python -m VoxelProt train
 ```
 
-VoxelProt generates the surface features and octrees, trains the ResNet for one epoch on fold 0 using CUDA and seed 42, then validates it. Add `--epochs 10` to train for ten epochs. Check disk space first. Generated features and octrees can take more space than the download.
+The archive contains protein and ligand structures, electrostatic grids (DX files) and fold splits. By default, VoxelProt prepares fold 0, trains a new model for one epoch on CUDA with seed 42 and validates it. To train for ten epochs, use `python -m VoxelProt train --epochs 10`.
 
 ## 4. Find your model and results
 
-Each new run gets its own folder named `fold_<number>_<timestamp>` under `VoxelProt/outputs/`.
+Open the path printed after `Working directory`. Each run gets a new `fold_<number>_<timestamp>/` folder.
 
-| Command | Output folder |
+| Command | Default location |
 | --- | --- |
 | `python -m VoxelProt train` | `VoxelProt/outputs/training/` |
 | `python -m VoxelProt train --smoke-test` | `VoxelProt/outputs/smoke_tests/` |
 | `python -m VoxelProt prepare` | `VoxelProt/outputs/preparation/` |
 
-Open the folder printed as **Working directory**.
+For fold 0, the main outputs are organized as follows.
 
-- `prepared/` holds the features, positive and negative octrees, split lists and `preparation.csv`.
-- `training_<timestamp>/` holds your model checkpoints, `metrics.csv` and `run.json`. The first checkpoint for fold 0 is `ResNet_0_0.pth`.
+```text
+VoxelProt/outputs/training/fold_0_<timestamp>/
+├── prepared/
+│   ├── features/                  # Surface feature CSVs
+│   ├── BS_octree_cg/              # Positive octrees
+│   ├── nonBS_octree_cg/           # Negative octrees
+│   ├── dataset/                   # Protein list and active fold splits
+│   ├── completed/                 # Per-protein completion records
+│   ├── config.json                # Preparation settings
+│   └── preparation.csv            # Point counts, tree counts and timings
+└── training_<timestamp>/
+    ├── ResNet_0_0.pth             # First checkpoint for fold 0
+    ├── metrics.csv                # Validation accuracy and time per epoch
+    └── run.json                   # Run settings and final checkpoint name
+```
 
-The log prints the exact paths to your metrics and final checkpoint. Preparation-only runs stop before training.
+Checkpoints follow `ResNet_<epoch>_<fold>.pth`, starting at epoch 0. The log ends with the paths to `metrics.csv` and the final checkpoint. The `prepare` command stops after creating `prepared/`.
 
 <details>
-<summary>Use another drive, test raw inputs or resume a run</summary>
+<summary>Test surface generation, use another drive or resume training</summary>
 
-- Add `--data /path/to/VoxelProt_MaSIF.zip` to use a different input path.
-- To test surface generation too, run `python -m VoxelProt train --smoke-test --data VoxelProt/dataset/dataset.zip`. Use the actual filename if you kept the original. This selects the first training and validation proteins from the chosen fold.
-- Add `--work-dir /path/to/new/folder` to choose a different run folder.
-- To reuse prepared files, add `--work-dir /path/to/previous/run --reuse` and use the same data, fold, seed and device. Use only your own trusted runs.
-- To continue training from a saved model, also add `--checkpoint /path/to/model.pth`. With `--reuse` alone the model starts from scratch.
+To test surface generation on one training protein and one validation protein, supply the full archive explicitly. Adjust the filename if needed.
+
+```bash
+python -m VoxelProt train --smoke-test --data VoxelProt/dataset/dataset.zip
+```
+
+To keep data and results on a larger drive, choose a new or empty working directory.
+
+```bash
+python -m VoxelProt train --data /mnt/data/VoxelProt_MaSIF.zip --work-dir /mnt/results/fold0
+```
+
+To resume, use the same data, fold, seed and device. Reuse only a trusted local run.
+
+- **Reuse prepared files** by adding `--work-dir /path/to/previous/run --reuse`. Point to the folder containing `prepared/`. Training starts with a fresh model.
+- **Continue from a checkpoint** by also adding `--checkpoint /path/to/model.pth`. Training resumes at the next epoch and writes to a new `training_<timestamp>/` folder.
 
 </details>
 
