@@ -1,16 +1,16 @@
 # VoxelProt
 
-VoxelProt trains a ResNet to identify binding sites on protein surfaces.
+VoxelProt trains a ResNet to identify cofactor-binding sites on protein surfaces. Run the commands below from the repository root, where `requirements.txt` and this README are located.
 
-[Training dataset](#1-download-the-training-dataset) · [Installation](#2-install-the-dependencies) · [Train](#3-train-a-new-model) · [Outputs](#4-find-your-model-and-results) · [Resume](#resume-a-run)
+[Dataset](#1-download-the-training-dataset) · [Installation](#2-install-the-dependencies) · [Training](#3-train-a-new-model) · [Results](#4-find-your-model-and-results)
 
 ## 1. Download the training dataset
 
-[Search Zenodo for the VoxelProt dataset](https://zenodo.org/search?q=VoxelProt)
+**Trying VoxelProt first?** Skip the download and go to [installation](#2-install-the-dependencies). The repository includes a small [smoke test](VoxelProt/dataset/README.md).
 
-Download **`VoxelProt_MaSIF.zip`** (43.304 GB).
+For full training, [find the VoxelProt MaSIF dataset on Zenodo](https://zenodo.org/search?q=VoxelProt). Save the complete **43.304 GB** training archive as **`VoxelProt/dataset/dataset.zip`** and keep it compressed. You can also keep the original filename `VoxelProt_MaSIF.zip` in the same folder. Only one copy is needed.
 
-The expected path is **`data/VoxelProt_MaSIF.zip`**.
+The training archive contains the protein structures, ligands, DX grids and splits. An archive with only lists and model weights cannot be used for training.
 
 ## 2. Install the dependencies
 
@@ -36,35 +36,47 @@ The last value should be `True` for GPU training.
 
 ## 3. Train a new model
 
-From the repository root, run
+**Optional installation check** with two synthetic examples
+
+```bash
+python -m VoxelProt train --smoke-test
+```
+
+This checks octree generation, training, validation and checkpoint saving using prepared surface features. It skips surface generation. Use the scores only to check the installation. Add `--device cpu` to run without a GPU.
+
+**Full training** with the MaSIF ZIP
 
 ```bash
 python -m VoxelProt train
 ```
 
-VoxelProt reads `data/VoxelProt_MaSIF.zip`, generates surface features and octrees, then trains and validates the ResNet. By default, it trains for **one epoch on fold 0 using CUDA**. Add `--epochs 10` to train for ten epochs.
-
-**Optional quick test** — Run `python -m VoxelProt train --smoke-test` to check your setup with two proteins. Use the full run for research results.
+VoxelProt generates the surface features and octrees, trains the ResNet for one epoch on fold 0 using CUDA and seed 42, then validates it. Add `--epochs 10` to train for ten epochs. Check disk space first. Generated features and octrees can take more space than the download.
 
 ## 4. Find your model and results
 
-Each run creates a folder under `~/candidate/`. The last lines of the training log show the exact paths to these files.
+Each new run gets its own folder named `fold_<number>_<timestamp>` under `VoxelProt/outputs/`.
 
-| File | Contents |
+| Command | Output folder |
 | --- | --- |
-| `ResNet_0_0.pth` | Model checkpoint for the first epoch of fold 0 |
-| `metrics.csv` | Validation accuracy and runtime for each epoch |
+| `python -m VoxelProt train` | `VoxelProt/outputs/training/` |
+| `python -m VoxelProt train --smoke-test` | `VoxelProt/outputs/smoke_tests/` |
+| `python -m VoxelProt prepare` | `VoxelProt/outputs/preparation/` |
 
-Surface features and octrees can take a lot of disk space. To save everything on another drive, add `--work-dir /path/to/new/folder` to the training command.
+Open the folder printed as **Working directory**.
 
-<a name="resume-a-run"></a>
+- `prepared/` holds the features, positive and negative octrees, split lists and `preparation.csv`.
+- `training_<timestamp>/` holds your model checkpoints, `metrics.csv` and `run.json`. The first checkpoint for fold 0 is `ResNet_0_0.pth`.
+
+The log prints the exact paths to your metrics and final checkpoint. Preparation-only runs stop before training.
 
 <details>
-<summary>Use another data location or resume a run</summary>
+<summary>Use another drive, test raw inputs or resume a run</summary>
 
-- Add `--data /path/to/VoxelProt_MaSIF.zip` if the ZIP is on another drive.
-- To reuse prepared files, add `--work-dir /path/to/previous/run --reuse`.
-- To continue training from saved weights, also add `--checkpoint /path/to/model.pth`. Using `--reuse` alone starts a fresh model.
+- Add `--data /path/to/VoxelProt_MaSIF.zip` to use a different input path.
+- To test surface generation too, run `python -m VoxelProt train --smoke-test --data VoxelProt/dataset/dataset.zip`. Use the actual filename if you kept the original. This selects the first training and validation proteins from the chosen fold.
+- Add `--work-dir /path/to/new/folder` to choose a different run folder.
+- To reuse prepared files, add `--work-dir /path/to/previous/run --reuse` and use the same data, fold, seed and device. Use only your own trusted runs.
+- To continue training from a saved model, also add `--checkpoint /path/to/model.pth`. With `--reuse` alone the model starts from scratch.
 
 </details>
 
@@ -84,7 +96,7 @@ If you use VoxelProt in your research, please cite the following paper.
 
 ## License
 
-The VoxelProt source code is released under the [MIT License](LICENSE).
+The VoxelProt source code is released under the MIT License. Each dataset is subject to the license and attribution requirements stated in its own release.
 
 ## Data attribution
 
